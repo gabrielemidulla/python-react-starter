@@ -1,0 +1,11 @@
+# Secrets: commit the .env.example files instead.
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

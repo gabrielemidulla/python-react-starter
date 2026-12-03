@@ -1,0 +1,65 @@
+# Development stack: source is bind-mounted and both apps hot-reload.
+#   docker compose -f docker-compose.dev.yml up --build
+
+name: todo-dev
+
+x-db-env: &db-env
+  POSTGRES_USER: ${POSTGRES_USER:-todo}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-todo}
+  POSTGRES_DB: ${POSTGRES_DB:-todo}
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment: *db-env
+    ports: ["${POSTGRES_PORT:-5432}:5432"]
+    volumes: [postgres-data:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: { context: ./apps/backend, dockerfile: Dockerfile.dev }
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-todo}:${POSTGRES_PASSWORD:-todo}@postgres:5432/${POSTGRES_DB:-todo}
+      LOG_LEVEL: DEBUG
+    ports: ["${BACKEND_PORT:-8000}:8000"]
+    volumes: [./apps/backend:/app]
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 5s
+      retries: 10
+
+  frontend:
+    build: { context: ./apps/frontend, dockerfile: Dockerfile.dev }
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports: ["${FRONTEND_PORT:-5173}:5173"]
+    volumes:
+      - ./apps/frontend:/app
+      - /app/node_modules
+    depends_on:
+      backend: { condition: service_healthy }
+
+  prometheus:
+    image: prom/prometheus:v3.8.0
+    ports: ["${PROMETHEUS_PORT:-9090}:9090"]
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    ports: ["${GRAFANA_PORT:-3000}:3000"]
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on: [prometheus]
+
+volumes:
+  postgres-data:
