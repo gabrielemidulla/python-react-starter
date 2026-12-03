@@ -37,7 +37,7 @@ services:
     build: { context: ./apps/frontend, dockerfile: Dockerfile.dev }
     environment:
       BACKEND_URL: http://backend:8000
-    ports: ["${FRONTEND_PORT:-5173}:5173"]
+    ports: ["${FRONTEND_DEV_PORT:-5173}:5173"]
     volumes:
       - ./apps/frontend:/app
       - /app/node_modules
