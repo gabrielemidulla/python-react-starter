@@ -5,9 +5,9 @@
 BACKEND := apps/backend
 FRONTEND := apps/frontend
 
-.PHONY: ci lint test frontend api-client compose images db
+.PHONY: ci lint test frontend api-client compose workflows images db
 
-ci: lint test frontend api-client compose
+ci: lint test frontend api-client compose workflows
 
 lint:
 	cd $(BACKEND) && uv run ruff check . && uv run ruff format --check .
@@ -25,6 +25,9 @@ api-client:
 compose:
 	docker compose -f docker-compose.dev.yml config -q
 	docker compose --env-file .env.example -f docker-compose.prod.yml config -q
+
+workflows:
+	docker run --rm -v "$(CURDIR)":/repo -w /repo rhysd/actionlint:1.7.12
 
 images:
 	docker build -f $(BACKEND)/Dockerfile.prod $(BACKEND)

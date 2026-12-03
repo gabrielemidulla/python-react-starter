@@ -31,8 +31,6 @@ jobs:
           --health-cmd "pg_isready -U todo -d todo"
           --health-interval 5s
           --health-retries 10
-    env:
-      DATABASE_URL: postgresql+psycopg://todo:todo@localhost:${{ job.services.postgres.ports['5432'] }}/todo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,6 +46,8 @@ jobs:
         run: make lint
       - name: Migrations and tests
         run: make test
+        env:
+          DATABASE_URL: postgresql+psycopg://todo:todo@localhost:${{ job.services.postgres.ports['5432'] }}/todo
 
   frontend:
     name: Frontend
@@ -98,16 +98,18 @@ jobs:
       - name: Regenerate and compare
         run: make api-client
 
-  compose:
-    name: Compose files
+  config:
+    name: Compose and workflow files
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Validate
+      - name: Validate Compose files
         run: make compose
+      - name: Lint workflows
+        run: make workflows
 
   images:
     name: Image (${{ matrix.app }})

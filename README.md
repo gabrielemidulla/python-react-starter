@@ -45,8 +45,8 @@ GitHub Actions, on GitHub-hosted runners:
 
 - **CI** (`.github/workflows/ci.yml`) runs on every pull request: lint, tests
   against PostgreSQL, migrations in sync with the models, frontend typecheck
-  and build, API client up to date, Compose files valid, production images
-  build.
+  and build, API client up to date, Compose and workflow files valid,
+  production images build.
 - **CD** (`.github/workflows/cd.yml`) runs on every push to `main`: CI, then
   publishes the images to `ghcr.io/<owner>/<repo>/{backend,frontend}`, tagged
   with the commit SHA and `latest`.
