@@ -73,18 +73,30 @@ make deploy
 GitHub's runners reach Dokploy over Tailscale, so `dokploy_url` must be its
 tailnet address. Once:
 
-1. In Tailscale, add `tag:ci` to `tagOwners`, allow it to reach Dokploy's
-   port, and create a trust credential for GitHub OIDC (Settings > Trust
-   credentials) with the `auth_keys` scope and `tag:ci`. Its subject is this
-   repository's prefix plus the `staging` environment, and cannot be edited
-   later:
+1. In Tailscale's policy file, define the tags and let CI reach only
+   Dokploy's port:
+
+   ```jsonc
+   "tagOwners": {
+     "tag:ci":      ["autogroup:admin"],
+     "tag:dokploy": ["autogroup:admin"],
+   },
+   "grants": [
+     {"src": ["tag:ci"], "dst": ["tag:dokploy"], "ip": ["tcp:3000"]},
+   ],
+   ```
+
+   Tag the Dokploy machine `tag:dokploy`. Then create a trust credential for
+   GitHub OIDC (Settings > Trust credentials) with the `auth_keys` scope and
+   `tag:ci`. Its subject is this repository's prefix plus the `staging`
+   environment, and cannot be edited later:
 
    ```sh
    echo "$(gh api repos/{owner}/{repo}/actions/oidc/customization/sub --jq .sub_claim_prefix):environment:staging"
    ```
 
-2. In GitHub, set the repository variables `TS_CLIENT_ID` and `TS_AUDIENCE`
-   from that credential, and the `staging` environment's webhook secrets:
+2. In GitHub, set the repository variable `TS_CLIENT_ID` to that credential's
+   client ID, and the `staging` environment's webhook secrets:
 
    ```sh
    hooks=$(terraform -chdir=infra/service output -json deploy_webhooks)
