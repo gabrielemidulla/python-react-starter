@@ -63,10 +63,28 @@ key to each server's `authorized_keys`. Images are pulled from
 keep them private, set `REGISTRY_USERNAME` and `REGISTRY_PASSWORD` (on GHCR, a
 classic token with only `read:packages`).
 
+**Staging** runs `latest` and CD redeploys it after every push to `main`.
+GitHub's runners reach Dokploy over Tailscale, so `DOKPLOY_URL` must be its
+tailnet address. Once:
+
+1. In Tailscale, add `tag:ci` to `tagOwners`, allow it to reach Dokploy's
+   port, and create a trust credential for GitHub OIDC (Settings > Trust
+   credentials) with the `auth_keys` scope and `tag:ci`, for this repository.
+2. In GitHub, set the repository variables `TS_CLIENT_ID` and `TS_AUDIENCE`
+   from that credential, and the `staging` environment's webhook secrets:
+
+   ```sh
+   hooks=$(terraform -chdir=infra/dokploy output -json deploy_webhooks)
+   gh secret set DEPLOY_WEBHOOK_BACKEND --env staging --body "$(echo "$hooks" | jq -r .staging.backend)"
+   gh secret set DEPLOY_WEBHOOK_FRONTEND --env staging --body "$(echo "$hooks" | jq -r .staging.frontend)"
+   ```
+
+Each webhook can only redeploy its own app, and only in an environment with
+`AUTO_DEPLOY=true`, so production cannot be deployed from CI.
+
 **Releasing.** `infra/dokploy/terraform.tfvars` sets the image tag each
-environment runs. Staging follows `latest`. To release, set `production` to the
-commit SHA running on staging, in a pull request; applying it rolls the new
-images out.
+environment runs. To release, set `production` to the tag staging runs,
+`sha-<full commit SHA>`, in a pull request; `make deploy` rolls it out.
 
 ## CI/CD
 
@@ -78,7 +96,7 @@ GitHub Actions, on GitHub-hosted runners:
   production images build.
 - **CD** (`.github/workflows/cd.yml`) runs on every push to `main`: CI, then
   publishes the images to `ghcr.io/<owner>/<repo>/{backend,frontend}`, tagged
-  with the commit SHA and `latest`.
+  `sha-<commit SHA>` and `latest`, and redeploys staging.
 
 Every CI step is a `make` target, so `make ci` runs the same checks locally
 (start PostgreSQL first with `make db`). Dependabot keeps dependencies and the
