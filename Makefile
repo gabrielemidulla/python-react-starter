@@ -5,7 +5,7 @@
 BACKEND := apps/backend
 FRONTEND := apps/frontend
 
-.PHONY: ci lint test frontend api api-client compose workflows images db deploy
+.PHONY: ci lint test frontend api api-client compose workflows images db platform deploy
 
 ci: lint test frontend api-client compose workflows
 
@@ -41,8 +41,14 @@ images:
 db:
 	docker compose --env-file .env.local -f docker-compose.local.yml up -d --wait postgres
 
+# Applies infra/platform: the SSH key and servers every service shares. Once
+# per Dokploy. Needs `infra/platform/terraform.tfvars`.
+platform:
+	terraform -chdir=infra/platform init -input=false
+	terraform -chdir=infra/platform apply
+
 # Applies infra/dokploy: staging and production on Dokploy. Needs
-# `.env.dokploy`, `.env.staging` and `.env.prod`.
+# `infra/dokploy/secrets.auto.tfvars` and the servers from `make platform`.
 deploy:
 	terraform -chdir=infra/dokploy init -input=false
 	terraform -chdir=infra/dokploy apply

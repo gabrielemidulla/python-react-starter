@@ -1,0 +1,12 @@
+# Copy to `terraform.tfvars`, which is gitignored: it holds the API key.
+
+dokploy_url     = "https://dokploy.example.com"
+dokploy_api_key = ""
+
+ssh_key_file = "~/.ssh/dokploy"
+
+# `username` and `port` default to root and 22.
+servers = {
+  "100.64.0.1" = {}
+  "100.64.0.2" = { username = "deploy", port = 2222 }
+}

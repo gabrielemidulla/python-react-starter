@@ -15,3 +15,7 @@
 *.swp
 .DS_Store
 Thumbs.db
+
+# Terraform settings with secrets: commit the *.example files instead.
+*.auto.tfvars
+infra/platform/terraform.tfvars
