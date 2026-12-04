@@ -47,8 +47,8 @@ platform:
 	terraform -chdir=infra/platform init -input=false
 	terraform -chdir=infra/platform apply
 
-# Applies infra/dokploy: staging and production on Dokploy. Needs
-# `infra/dokploy/secrets.auto.tfvars` and the servers from `make platform`.
+# Applies infra/service: staging and production on Dokploy. Needs
+# `infra/service/secrets.auto.tfvars` and the servers from `make platform`.
 deploy:
-	terraform -chdir=infra/dokploy init -input=false
-	terraform -chdir=infra/dokploy apply
+	terraform -chdir=infra/service init -input=false
+	terraform -chdir=infra/service apply

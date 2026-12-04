@@ -40,7 +40,7 @@ Migrations run automatically when the backend container starts.
 ## Deploy
 
 Staging and production run on [Dokploy](https://dokploy.com), configured with
-Terraform in `infra/dokploy/`. One Dokploy project, `todo`, has an environment
+Terraform in `infra/service/`. One Dokploy project, `todo`, has an environment
 per env file, each with three services: `backend` and `frontend` (the images
 CD publishes) and `postgres`. Traefik serves each environment on one hostname,
 sending `/api` to the backend and everything else to the frontend.
@@ -59,13 +59,13 @@ Dokploy logs in to the servers with the key in `ssh_key_file`; add its public
 key to each server's `authorized_keys`. Registering a server also sets it up
 (Docker, Traefik).
 
-Then the service itself. `infra/dokploy/terraform.tfvars` describes its
+Then the service itself. `infra/service/terraform.tfvars` describes its
 environments: the image tag each runs, its server (one of the platform's) and
 its hostname. Point `image_registry` at your own. Secrets go in a gitignored
 file next to it:
 
 ```sh
-cp infra/dokploy/secrets.auto.tfvars.example infra/dokploy/secrets.auto.tfvars
+cp infra/service/secrets.auto.tfvars.example infra/service/secrets.auto.tfvars
 make deploy
 ```
 
@@ -87,7 +87,7 @@ tailnet address. Once:
    from that credential, and the `staging` environment's webhook secrets:
 
    ```sh
-   hooks=$(terraform -chdir=infra/dokploy output -json deploy_webhooks)
+   hooks=$(terraform -chdir=infra/service output -json deploy_webhooks)
    gh secret set DEPLOY_WEBHOOK_BACKEND --env staging --body "$(echo "$hooks" | jq -r .staging.backend)"
    gh secret set DEPLOY_WEBHOOK_FRONTEND --env staging --body "$(echo "$hooks" | jq -r .staging.frontend)"
    ```
@@ -95,7 +95,7 @@ tailnet address. Once:
 Each webhook can only redeploy its own app, and only in an environment with
 `auto_deploy`, so production cannot be deployed from CI.
 
-**Releasing.** `infra/dokploy/terraform.tfvars` sets the image tag each
+**Releasing.** `infra/service/terraform.tfvars` sets the image tag each
 environment runs. To release, set production's to the tag staging runs,
 `sha-<full commit SHA>`, in a pull request; `make deploy` rolls it out.
 

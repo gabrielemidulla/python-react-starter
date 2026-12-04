@@ -22,11 +22,11 @@ To-do app: FastAPI backend (`apps/backend`) + React Router SPA
   operationId, so `def list_todos` becomes `api.v1.listTodos()` in the frontend.
 - The servers and SSH key every service shares are defined in
   `infra/platform/`; this service's staging and production in
-  `infra/dokploy/`. Change them there, not in Dokploy's dashboard or through
+  `infra/service/`. Change them there, not in Dokploy's dashboard or through
   the MCP server, or the next apply reverts it. Run `terraform fmt` in the
   directory you edited.
 - Secrets for Terraform live in gitignored tfvars files
-  (`infra/dokploy/secrets.auto.tfvars`, `infra/platform/terraform.tfvars`);
+  (`infra/service/secrets.auto.tfvars`, `infra/platform/terraform.tfvars`);
   the `dokploy` MCP server (`.mcp.json`) reads the URL and API key from
   `.env.dokploy`, also gitignored. Never commit them or copy the key anywhere
   else. Confirm with the user before changing anything in the `production`

@@ -1,5 +1,5 @@
 # What every service on this Dokploy shares: the SSH key and the servers.
-# Applied once per Dokploy, not per service. Services (infra/dokploy) look the
+# Applied once per Dokploy, not per service. Services (infra/service) look the
 # servers up by address.
 
 locals {
