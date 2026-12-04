@@ -71,10 +71,11 @@ make deploy
 
 **Staging** runs `latest` and CD redeploys it after every push to `main`.
 GitHub's runners reach Dokploy over Tailscale, so `dokploy_url` must be its
-tailnet address. Once:
+tailnet address.
 
-1. In Tailscale's policy file, define the tags and let CI reach only
-   Dokploy's port:
+Once per tailnet, in Tailscale:
+
+1. In the policy file, define the tags and let CI reach only Dokploy's port:
 
    ```jsonc
    "tagOwners": {
@@ -86,23 +87,26 @@ tailnet address. Once:
    ],
    ```
 
-   Tag the Dokploy machine `tag:dokploy`. Then create a trust credential for
-   GitHub OIDC (Settings > Trust credentials) with the `auth_keys` scope and
-   `tag:ci`. Its subject is this repository's prefix plus the `staging`
-   environment, and cannot be edited later:
+   Tag the Dokploy machine `tag:dokploy`.
+
+2. Create a trust credential for GitHub OIDC (Settings > Trust credentials)
+   with the `auth_keys` scope and `tag:ci`. Its subject covers the `staging`
+   environment of every repository of the owner, and cannot be edited later.
+   It is the owner part of a repository's prefix, then `/*:environment:staging`:
 
    ```sh
-   echo "$(gh api repos/{owner}/{repo}/actions/oidc/customization/sub --jq .sub_claim_prefix):environment:staging"
+   echo "$(gh api repos/{owner}/{repo}/actions/oidc/customization/sub --jq .sub_claim_prefix | cut -d/ -f1)/*:environment:staging"
    ```
 
-2. In GitHub, set the repository variable `TS_CLIENT_ID` to that credential's
-   client ID, and the `staging` environment's webhook secrets:
+Once per service, in GitHub: set the repository variable `TS_CLIENT_ID` to
+that credential's client ID, and the `staging` environment's webhook secrets:
 
-   ```sh
-   hooks=$(terraform -chdir=infra/service output -json deploy_webhooks)
-   gh secret set DEPLOY_WEBHOOK_BACKEND --env staging --body "$(echo "$hooks" | jq -r .staging.backend)"
-   gh secret set DEPLOY_WEBHOOK_FRONTEND --env staging --body "$(echo "$hooks" | jq -r .staging.frontend)"
-   ```
+```sh
+gh variable set TS_CLIENT_ID --body "<client ID>"
+hooks=$(terraform -chdir=infra/service output -json deploy_webhooks)
+gh secret set DEPLOY_WEBHOOK_BACKEND --env staging --body "$(echo "$hooks" | jq -r .staging.backend)"
+gh secret set DEPLOY_WEBHOOK_FRONTEND --env staging --body "$(echo "$hooks" | jq -r .staging.frontend)"
+```
 
 Each webhook can only redeploy its own app, and only in an environment with
 `auto_deploy`, so production cannot be deployed from CI.
