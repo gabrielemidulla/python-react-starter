@@ -20,9 +20,11 @@ To-do app: FastAPI backend (`apps/backend`) + React Router SPA
   Actions to a full commit SHA with the version in a comment.
 - API is RESTful under `/api/v1`. The endpoint function name is the
   operationId, so `def list_todos` becomes `api.v1.listTodos()` in the frontend.
-- Staging and production are defined in Terraform (`infra/dokploy/`): change
-  them there, not in Dokploy's dashboard or through the MCP server, or the next
-  apply reverts it. Run `terraform fmt` in that directory after editing it.
+- The servers and SSH key every service shares are defined in
+  `infra/platform/`; this service's staging and production in
+  `infra/dokploy/`. Change them there, not in Dokploy's dashboard or through
+  the MCP server, or the next apply reverts it. Run `terraform fmt` in the
+  directory you edited.
 - Dokploy is reached through the `dokploy` MCP server (`.mcp.json`). It and
   Terraform read the URL and API key from `.env.dokploy`, which is gitignored:
   never commit it or copy the key elsewhere. Confirm with the user before

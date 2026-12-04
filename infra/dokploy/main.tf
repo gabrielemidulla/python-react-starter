@@ -15,8 +15,6 @@ locals {
     }
   }
 
-  ssh_key_file = pathexpand(lookup(local.dokploy, "SSH_KEY_FILE", "~/.ssh/dokploy"))
-
   # Credentials for private images; null (no login) when left empty.
   registry_username = lookup(local.dokploy, "REGISTRY_USERNAME", "") != "" ? local.dokploy.REGISTRY_USERNAME : null
   registry_password = lookup(local.dokploy, "REGISTRY_PASSWORD", "") != "" ? local.dokploy.REGISTRY_PASSWORD : null
@@ -25,11 +23,8 @@ locals {
   https       = { for name, env in local.env : name => env.HTTPS == "true" }
   auto_deploy = { for name, env in local.env : name => lookup(env, "AUTO_DEPLOY", "false") == "true" }
 
-  # A server shared by several environments is registered once.
-  servers = {
-    for ip in distinct([for env in local.env : env.SERVER_IP]) :
-    ip => [for env in local.env : env if env.SERVER_IP == ip][0]
-  }
+  # Servers are registered by infra/platform; an unknown SERVER_IP fails here.
+  server_ids = { for server in data.dokploy_servers.deploy.servers : server.ip_address => server.id }
 
   environment_ids = merge(
     { production = data.dokploy_environment.production.id },
@@ -47,23 +42,7 @@ locals {
   }
 }
 
-resource "dokploy_ssh_key" "main" {
-  name        = "terraform"
-  description = "Used by Dokploy to log in to the servers. Managed by Terraform."
-  private_key = file(local.ssh_key_file)
-  public_key  = file("${local.ssh_key_file}.pub")
-}
-
-# Creating a server also sets it up: Dokploy installs Docker and Traefik on
-# it over SSH.
-resource "dokploy_server" "main" {
-  for_each = local.servers
-
-  name        = each.key
-  ip_address  = each.key
-  port        = tonumber(lookup(each.value, "SERVER_PORT", "22"))
-  username    = lookup(each.value, "SERVER_USER", "root")
-  ssh_key_id  = dokploy_ssh_key.main.id
+data "dokploy_servers" "deploy" {
   server_type = "deploy"
 }
 
@@ -90,7 +69,7 @@ resource "dokploy_postgres" "main" {
   name              = "postgres"
   app_name          = "postgres"
   environment_id    = local.environment_ids[each.key]
-  server_id         = dokploy_server.main[each.value.SERVER_IP].id
+  server_id         = local.server_ids[each.value.SERVER_IP]
   docker_image      = "postgres:18-alpine"
   database_name     = each.value.POSTGRES_DB
   database_user     = each.value.POSTGRES_USER
@@ -105,7 +84,7 @@ resource "dokploy_application" "backend" {
   name           = "backend"
   app_name       = "backend"
   environment_id = local.environment_ids[each.key]
-  server_id      = dokploy_server.main[each.value.SERVER_IP].id
+  server_id      = local.server_ids[each.value.SERVER_IP]
   source_type    = "docker"
   docker_image   = "${var.image_registry}/backend:${var.image_tags[each.key]}"
   registry_url   = local.registry_url
@@ -126,7 +105,7 @@ resource "dokploy_application" "frontend" {
   name               = "frontend"
   app_name           = "frontend"
   environment_id     = local.environment_ids[each.key]
-  server_id          = dokploy_server.main[each.value.SERVER_IP].id
+  server_id          = local.server_ids[each.value.SERVER_IP]
   source_type        = "docker"
   docker_image       = "${var.image_registry}/frontend:${var.image_tags[each.key]}"
   registry_url       = local.registry_url

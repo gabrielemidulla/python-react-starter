@@ -46,22 +46,32 @@ CD publishes) and `postgres`. Traefik serves each environment on one hostname,
 sending `/api` to the backend and everything else to the frontend.
 
 Apps run on servers Dokploy reaches over SSH, never on the Dokploy machine
-itself. Staging and production can share a server or have one each: set
-`SERVER_IP` in each env file. Terraform registers each server once and sets it
-up (Docker, Traefik) when it is created.
+itself. The servers and the SSH key are shared by every service on that
+Dokploy, so they have their own Terraform, `infra/platform/`, applied once
+per Dokploy rather than once per service:
 
 ```sh
 cp .env.dokploy.example .env.dokploy   # Dokploy URL, API key, SSH key
+cp infra/platform/terraform.tfvars.example infra/platform/terraform.tfvars
+make platform
+```
+
+Dokploy logs in to the servers with the key in `SSH_KEY_FILE`; add its public
+key to each server's `authorized_keys`. Registering a server also sets it up
+(Docker, Traefik).
+
+Then the service itself. Staging and production can share a server or have
+one each: set `SERVER_IP` in each env file to one of the platform's servers.
+
+```sh
 cp .env.staging.example .env.staging   # server, domain, database
 cp .env.prod.example .env.prod
 make deploy
 ```
 
-Dokploy logs in to the servers with the key in `SSH_KEY_FILE`; add its public
-key to each server's `authorized_keys`. Images are pulled from
-`image_registry` in `infra/dokploy/terraform.tfvars`: point it at your own. To
-keep them private, set `REGISTRY_USERNAME` and `REGISTRY_PASSWORD` (on GHCR, a
-classic token with only `read:packages`).
+Images are pulled from `image_registry` in `infra/dokploy/terraform.tfvars`:
+point it at your own. To keep them private, set `REGISTRY_USERNAME` and
+`REGISTRY_PASSWORD` (on GHCR, a classic token with only `read:packages`).
 
 **Staging** runs `latest` and CD redeploys it after every push to `main`.
 GitHub's runners reach Dokploy over Tailscale, so `DOKPLOY_URL` must be its

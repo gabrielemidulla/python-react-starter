@@ -6,7 +6,7 @@ variable "project_name" {
 
 variable "dokploy_env_file" {
   description = <<-EOT
-    Dotenv file with the Dokploy URL and API key, the SSH key and the registry
+    Dotenv file with the Dokploy URL and API key and the registry
     credentials, relative to this directory. See `.env.dokploy.example`.
   EOT
   type        = string
