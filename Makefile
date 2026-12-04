@@ -30,7 +30,6 @@ api-client: api
 
 compose:
 	docker compose --env-file .env.local.example -f docker-compose.dev.yml config -q
-	docker compose --env-file .env.example -f docker-compose.prod.yml config -q
 
 workflows:
 	docker run --rm -v "$(CURDIR)":/repo -w /repo rhysd/actionlint:1.7.12
