@@ -14,30 +14,57 @@ infra/          Prometheus scrape config, Grafana datasource + dashboard
 ## Run
 
 ```sh
-# Development: hot reload for both apps.
-docker compose -f docker-compose.dev.yml up --build
-
-# Production: static frontend behind nginx. Needs a .env (see .env.example).
-cp .env.example .env
-docker compose -f docker-compose.prod.yml up -d --build
+# Development: hot reload for both apps. Needs a .env.local (see .env.local.example).
+cp .env.local.example .env.local
+docker compose --env-file .env.local -f docker-compose.local.yml up --build
 ```
 
-Default host ports below; change them in `.env` (see `.env.example`).
+Default host ports below; change them in `.env.local`.
 
-| Service    | Dev                   | Prod                  |
-| ---------- | --------------------- | --------------------- |
-| App        | http://localhost:5173 | http://localhost      |
-| API docs   | http://localhost:8000/docs | -                |
-| Grafana    | http://localhost:3000 | http://localhost:3000 |
-| Prometheus | http://localhost:9090 | -                     |
+| Service    | URL                        |
+| ---------- | -------------------------- |
+| App        | http://localhost:5173      |
+| API docs   | http://localhost:8000/docs |
+| Grafana    | http://localhost:3000      |
+| Prometheus | http://localhost:9090      |
 
 Migrations run automatically when the backend container starts.
 
 ## Changing the API
 
 1. Edit the endpoints in `apps/backend/app/api/v1/`.
-2. With the backend running, `cd apps/frontend && pnpm gen:api`.
+2. `make api` exports `apps/backend/openapi.json` and regenerates the client
+   from it (no running backend needed). Commit both.
 3. Call it: `await api.v1.listTodos()`.
+
+## Deploy
+
+Staging and production run on [Dokploy](https://dokploy.com), configured with
+Terraform in `infra/dokploy/`. One Dokploy project, `todo`, has an environment
+per env file, each with three services: `backend` and `frontend` (the images
+CD publishes) and `postgres`. Traefik serves each environment on one hostname,
+sending `/api` to the backend and everything else to the frontend.
+
+Apps run on servers Dokploy reaches over SSH, never on the Dokploy machine
+itself. Staging and production can share a server or have one each: set
+`SERVER_IP` in each env file. Terraform registers each server once and sets it
+up (Docker, Traefik) when it is created.
+
+```sh
+cp .env.staging.example .env.staging   # then fill in both files
+cp .env.prod.example .env.prod
+export DOKPLOY_URL=https://dokploy.example.com DOKPLOY_API_KEY=...
+terraform -chdir=infra/dokploy init
+terraform -chdir=infra/dokploy apply
+```
+
+Dokploy logs in to the servers with `~/.ssh/dokploy` (set `ssh_key_file` to
+use another key); add its public key to each server's `authorized_keys`.
+
+**Releasing.** `infra/dokploy/terraform.tfvars` sets the image tag each
+environment runs. Staging follows `latest`. To release, set `production` to the
+commit SHA running on staging, in a pull request; applying it rolls the new
+images out.
 
 ## CI/CD
 
@@ -45,7 +72,7 @@ GitHub Actions, on GitHub-hosted runners:
 
 - **CI** (`.github/workflows/ci.yml`) runs on every pull request: lint, tests
   against PostgreSQL, migrations in sync with the models, frontend typecheck
-  and build, API client up to date, Compose and workflow files valid,
+  and build, API client up to date, local Compose and workflow files valid,
   production images build.
 - **CD** (`.github/workflows/cd.yml`) runs on every push to `main`: CI, then
   publishes the images to `ghcr.io/<owner>/<repo>/{backend,frontend}`, tagged
@@ -58,5 +85,5 @@ SHA-pinned actions up to date.
 ## Metrics
 
 HTTP metrics are recorded with OpenTelemetry and scraped by Prometheus from
-`backend:8000/metrics` (not exposed through nginx). For custom metrics, see
+`backend:8000/metrics` (not exposed: only `/api` is routed to the backend). For custom metrics, see
 `apps/backend/app/telemetry.py`.

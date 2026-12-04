@@ -1,5 +1,7 @@
 """Entry point of the API: `uvicorn app.main:app`."""
 
+from collections.abc import AsyncIterator
+import contextlib
 import logging
 
 import fastapi
@@ -9,17 +11,35 @@ from app import telemetry
 from app.api.v1 import todos
 
 
-def create_app() -> fastapi.FastAPI:
-    """Builds the FastAPI application.
+@contextlib.asynccontextmanager
+async def _lifespan(app: fastapi.FastAPI) -> AsyncIterator[None]:
+    """Runs the startup work of the server: configures logging.
 
-    Returns:
-        The configured application.
+    Args:
+        app: The application being started.
+
+    Yields:
+        Nothing: control returns to the server while it runs.
     """
+    del app  # Unused.
     logging.basicConfig(
         level=config.get_settings().log_level,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    yield
+
+
+def create_app() -> fastapi.FastAPI:
+    """Builds the FastAPI application.
+
+    Reads no settings and opens no connections, so it stays cheap: the OpenAPI
+    schema is exported by importing the app. Do startup work in `_lifespan`.
+
+    Returns:
+        The configured application.
+    """
     app = fastapi.FastAPI(
+        lifespan=_lifespan,
         title="To-do API",
         version="0.1.0",
         # Operation ids are the endpoint function names, so the generated

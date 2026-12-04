@@ -1,7 +1,7 @@
 """Shared fixtures: an API client backed by a rolled-back database session.
 
 Tests need a PostgreSQL database reachable at `DATABASE_URL`, e.g. the one of
-the dev stack. Every test runs in a transaction that is rolled back, so no
+the local stack. Every test runs in a transaction that is rolled back, so no
 data is left behind.
 """
 
@@ -26,7 +26,7 @@ def _migrated_database() -> None:
 @pytest.fixture
 def client() -> Iterator[testclient.TestClient]:
     """Yields an API client whose database writes are rolled back."""
-    with db.engine.connect() as connection:
+    with db.get_engine().connect() as connection:
         transaction = connection.begin()
         session = orm.Session(
             bind=connection, join_transaction_mode="create_savepoint"
