@@ -7,9 +7,9 @@
 name: todo
 
 x-db-env: &db-env
-  POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
-  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-  POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+  POSTGRES_USER: ${POSTGRES_USER:?}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+  POSTGRES_DB: ${POSTGRES_DB:?}
 
 services:
   postgres:
@@ -23,7 +23,7 @@ services:
       retries: 10
 
   backend:
-    image: ${IMAGE_REGISTRY:?set IMAGE_REGISTRY in .env}/backend:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    image: ${IMAGE_REGISTRY:?}/backend:${IMAGE_TAG:?}
     build: { context: ./apps/backend, dockerfile: Dockerfile.prod }
     restart: unless-stopped
     environment:
@@ -37,10 +37,10 @@ services:
       retries: 10
 
   frontend:
-    image: ${IMAGE_REGISTRY:?set IMAGE_REGISTRY in .env}/frontend:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    image: ${IMAGE_REGISTRY:?}/frontend:${IMAGE_TAG:?}
     build: { context: ./apps/frontend, dockerfile: Dockerfile.prod }
     restart: unless-stopped
-    ports: ["${FRONTEND_PORT:?set FRONTEND_PORT in .env}:80"]
+    ports: ["${FRONTEND_PORT:?}:80"]
     depends_on:
       backend: { condition: service_healthy }
 
@@ -55,9 +55,9 @@ services:
     image: grafana/grafana:12.3.0
     restart: unless-stopped
     environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?set GRAFANA_ADMIN_USER in .env}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
-    ports: ["${GRAFANA_PORT:?set GRAFANA_PORT in .env}:3000"]
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
+    ports: ["${GRAFANA_PORT:?}:3000"]
     volumes:
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infra/grafana/dashboards:/etc/grafana/dashboards:ro

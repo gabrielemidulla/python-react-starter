@@ -1,6 +1,6 @@
 # Runs the same checks as CI, so `make ci` before pushing means a green build.
 # `test` needs PostgreSQL at DATABASE_URL (apps/backend/.env); `make db` starts
-# the dev stack's.
+# the dev stack's (needs `.env.local`).
 
 BACKEND := apps/backend
 FRONTEND := apps/frontend
@@ -23,7 +23,7 @@ api-client:
 	scripts/check-api-client.sh
 
 compose:
-	docker compose -f docker-compose.dev.yml config -q
+	docker compose --env-file .env.local.example -f docker-compose.dev.yml config -q
 	docker compose --env-file .env.example -f docker-compose.prod.yml config -q
 
 workflows:
@@ -34,4 +34,4 @@ images:
 	docker build -f $(FRONTEND)/Dockerfile.prod $(FRONTEND)
 
 db:
-	docker compose -f docker-compose.dev.yml up -d --wait postgres
+	docker compose --env-file .env.local -f docker-compose.dev.yml up -d --wait postgres

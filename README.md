@@ -14,15 +14,16 @@ infra/          Prometheus scrape config, Grafana datasource + dashboard
 ## Run
 
 ```sh
-# Development: hot reload for both apps.
-docker compose -f docker-compose.dev.yml up --build
+# Development: hot reload for both apps. Needs a .env.local (see .env.local.example).
+cp .env.local.example .env.local
+docker compose --env-file .env.local -f docker-compose.dev.yml up --build
 
 # Production: static frontend behind nginx. Needs a .env (see .env.example).
 cp .env.example .env
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-Default host ports below; change them in `.env` (see `.env.example`).
+Default host ports below; change them in `.env.local` (dev) or `.env` (prod).
 
 | Service    | Dev                   | Prod                  |
 | ---------- | --------------------- | --------------------- |
