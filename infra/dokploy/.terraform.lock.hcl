@@ -3,7 +3,7 @@
 
 provider "registry.terraform.io/gabrielemidulla/dokploy" {
   version     = "0.9.0"
-  constraints = "~> 0.9"
+  constraints = "~> 0.9.0"
   hashes = [
     "h1:G5amifUtajAdIsMp+zmwsBhsF8dnHfxfmYrewHBZbyI=",
     "h1:IdiZFWxha7RhQFxOMWwzfjYbsYSLvkEt0raluvPbWv0=",
