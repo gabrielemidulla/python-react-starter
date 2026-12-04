@@ -20,4 +20,7 @@ To-do app: FastAPI backend (`apps/backend`) + React Router SPA
   Actions to a full commit SHA with the version in a comment.
 - API is RESTful under `/api/v1`. The endpoint function name is the
   operationId, so `def list_todos` becomes `api.v1.listTodos()` in the frontend.
-
+- Dokploy is reached through the `dokploy` MCP server (`.mcp.json`). It reads
+  `DOKPLOY_URL` (default `http://localhost:3100`) and `DOKPLOY_API_KEY` from
+  your shell; never write the key into a file in the repo. Confirm with the
+  user before changing anything in the `production` environment.
