@@ -5,7 +5,7 @@
 BACKEND := apps/backend
 FRONTEND := apps/frontend
 
-.PHONY: ci lint test frontend api-client compose workflows images db
+.PHONY: ci lint test frontend api api-client compose workflows images db
 
 ci: lint test frontend api-client compose workflows
 
@@ -19,8 +19,14 @@ test:
 frontend:
 	cd $(FRONTEND) && pnpm typecheck && pnpm build
 
-api-client:
-	scripts/check-api-client.sh
+# Exports the backend's OpenAPI schema and regenerates the frontend client.
+api:
+	cd $(BACKEND) && uv run python -m app.export_openapi
+	cd $(FRONTEND) && pnpm gen:api
+
+# Fails, showing the diff, if the committed schema or client is out of date.
+api-client: api
+	git diff --exit-code -- $(BACKEND)/openapi.json $(FRONTEND)/app/api/generated
 
 compose:
 	docker compose --env-file .env.local.example -f docker-compose.dev.yml config -q

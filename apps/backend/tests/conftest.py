@@ -26,7 +26,7 @@ def _migrated_database() -> None:
 @pytest.fixture
 def client() -> Iterator[testclient.TestClient]:
     """Yields an API client whose database writes are rolled back."""
-    with db.engine.connect() as connection:
+    with db.get_engine().connect() as connection:
         transaction = connection.begin()
         session = orm.Session(
             bind=connection, join_transaction_mode="create_savepoint"

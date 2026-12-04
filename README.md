@@ -37,7 +37,8 @@ Migrations run automatically when the backend container starts.
 ## Changing the API
 
 1. Edit the endpoints in `apps/backend/app/api/v1/`.
-2. With the backend running, `cd apps/frontend && pnpm gen:api`.
+2. `make api` exports `apps/backend/openapi.json` and regenerates the client
+   from it (no running backend needed). Commit both.
 3. Call it: `await api.v1.listTodos()`.
 
 ## CI/CD

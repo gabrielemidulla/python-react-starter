@@ -11,9 +11,9 @@ To-do app: FastAPI backend (`apps/backend`) + React Router SPA
   (https://google.github.io/styleguide/pyguide.html). Run
   `uv run ruff check . && uv run ruff format .` in `apps/backend` after every
   change; it enforces part of the guide.
-- After changing an endpoint or schema, regenerate the client: with the
-  backend running, `pnpm gen:api` in `apps/frontend`. Never edit
-  `app/api/generated/` by hand.
+- After changing an endpoint or schema, regenerate the client: `make api` at
+  the root exports `apps/backend/openapi.json` and regenerates the frontend
+  client from it. Commit both; never edit either by hand.
 - After changing a model, add a migration:
   `uv run alembic revision --autogenerate -m "<what changed>"`, then review it.
 - Run `make ci` before pushing; CI runs the same targets. Pin new GitHub
