@@ -1,6 +1,6 @@
 # On every push to main: run CI, publish the images to the GitHub Container
 # Registry as ghcr.io/<owner>/<repo>/<app>, then redeploy staging, which runs
-# `latest`. Production is released through Terraform (infra/dokploy).
+# `latest`. Production is released through Terraform (infra/service).
 name: CD
 
 on:
