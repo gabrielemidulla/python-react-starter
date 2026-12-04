@@ -1,12 +1,26 @@
 locals {
-  # Each environment's dotenv file as a map: KEY=value lines, without quotes
-  # or `export`. Comments and blank lines are skipped.
+  # Dotenv files are read as maps: KEY=value lines, without quotes or
+  # `export`. Comments and blank lines are skipped.
+  dotenv_line = "(?m)^([A-Za-z_][A-Za-z0-9_]*)=(.*)$"
+
+  dokploy = {
+    for kv in regexall(local.dotenv_line, file("${path.root}/${var.dokploy_env_file}")) :
+    kv[0] => trimspace(kv[1])
+  }
+
   env = {
     for name, file_path in var.env_files : name => {
-      for kv in regexall("(?m)^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", file("${path.root}/${file_path}")) :
+      for kv in regexall(local.dotenv_line, file("${path.root}/${file_path}")) :
       kv[0] => trimspace(kv[1])
     }
   }
+
+  ssh_key_file = pathexpand(lookup(local.dokploy, "SSH_KEY_FILE", "~/.ssh/dokploy"))
+
+  # Credentials for private images; null (no login) when left empty.
+  registry_username = lookup(local.dokploy, "REGISTRY_USERNAME", "") != "" ? local.dokploy.REGISTRY_USERNAME : null
+  registry_password = lookup(local.dokploy, "REGISTRY_PASSWORD", "") != "" ? local.dokploy.REGISTRY_PASSWORD : null
+  registry_url      = local.registry_username != null ? split("/", var.image_registry)[0] : null
 
   https = { for name, env in local.env : name => env.HTTPS == "true" }
 
@@ -35,8 +49,8 @@ locals {
 resource "dokploy_ssh_key" "main" {
   name        = "terraform"
   description = "Used by Dokploy to log in to the servers. Managed by Terraform."
-  private_key = file(pathexpand(var.ssh_key_file))
-  public_key  = file(pathexpand("${var.ssh_key_file}.pub"))
+  private_key = file(local.ssh_key_file)
+  public_key  = file("${local.ssh_key_file}.pub")
 }
 
 # Creating a server also sets it up: Dokploy installs Docker and Traefik on
@@ -93,6 +107,9 @@ resource "dokploy_application" "backend" {
   server_id      = dokploy_server.main[each.value.SERVER_IP].id
   source_type    = "docker"
   docker_image   = "${var.image_registry}/backend:${var.image_tags[each.key]}"
+  registry_url   = local.registry_url
+  username       = local.registry_username
+  password       = local.registry_password
   env = join("\n", [
     "DATABASE_URL=${local.database_urls[each.key]}",
     "LOG_LEVEL=${lookup(each.value, "LOG_LEVEL", "INFO")}",
@@ -110,6 +127,9 @@ resource "dokploy_application" "frontend" {
   server_id          = dokploy_server.main[each.value.SERVER_IP].id
   source_type        = "docker"
   docker_image       = "${var.image_registry}/frontend:${var.image_tags[each.key]}"
+  registry_url       = local.registry_url
+  username           = local.registry_username
+  password           = local.registry_password
   deploy_on_create   = true
   redeploy_on_update = true
 }

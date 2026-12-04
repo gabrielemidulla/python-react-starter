@@ -23,7 +23,7 @@ To-do app: FastAPI backend (`apps/backend`) + React Router SPA
 - Staging and production are defined in Terraform (`infra/dokploy/`): change
   them there, not in Dokploy's dashboard or through the MCP server, or the next
   apply reverts it. Run `terraform fmt` in that directory after editing it.
-- Dokploy is reached through the `dokploy` MCP server (`.mcp.json`). It reads
-  `DOKPLOY_URL` (default `http://localhost:3100`) and `DOKPLOY_API_KEY` from
-  your shell; never write the key into a file in the repo. Confirm with the
-  user before changing anything in the `production` environment.
+- Dokploy is reached through the `dokploy` MCP server (`.mcp.json`). It and
+  Terraform read the URL and API key from `.env.dokploy`, which is gitignored:
+  never commit it or copy the key elsewhere. Confirm with the user before
+  changing anything in the `production` environment.

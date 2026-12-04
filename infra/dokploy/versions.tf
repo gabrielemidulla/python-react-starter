@@ -9,6 +9,7 @@ terraform {
   }
 }
 
-# Reads DOKPLOY_URL and DOKPLOY_API_KEY from the environment, like the
-# Dokploy MCP server, so the API key never sits in a file here.
-provider "dokploy" {}
+provider "dokploy" {
+  host    = local.dokploy.DOKPLOY_URL
+  api_key = local.dokploy.DOKPLOY_API_KEY
+}
