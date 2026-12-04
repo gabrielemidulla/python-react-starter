@@ -1,6 +1,6 @@
 # Runs the same checks as CI, so `make ci` before pushing means a green build.
 # `test` needs PostgreSQL at DATABASE_URL (apps/backend/.env); `make db` starts
-# the dev stack's (needs `.env.local`).
+# the local stack's (needs `.env.local`).
 
 BACKEND := apps/backend
 FRONTEND := apps/frontend
@@ -29,7 +29,7 @@ api-client: api
 	git diff --exit-code -- $(BACKEND)/openapi.json $(FRONTEND)/app/api/generated
 
 compose:
-	docker compose --env-file .env.local.example -f docker-compose.dev.yml config -q
+	docker compose --env-file .env.local.example -f docker-compose.local.yml config -q
 
 workflows:
 	docker run --rm -v "$(CURDIR)":/repo -w /repo rhysd/actionlint:1.7.12
@@ -39,4 +39,4 @@ images:
 	docker build -f $(FRONTEND)/Dockerfile.prod $(FRONTEND)
 
 db:
-	docker compose --env-file .env.local -f docker-compose.dev.yml up -d --wait postgres
+	docker compose --env-file .env.local -f docker-compose.local.yml up -d --wait postgres

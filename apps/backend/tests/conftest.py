@@ -1,7 +1,7 @@
 """Shared fixtures: an API client backed by a rolled-back database session.
 
 Tests need a PostgreSQL database reachable at `DATABASE_URL`, e.g. the one of
-the dev stack. Every test runs in a transaction that is rolled back, so no
+the local stack. Every test runs in a transaction that is rolled back, so no
 data is left behind.
 """
 

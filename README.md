@@ -16,7 +16,7 @@ infra/          Prometheus scrape config, Grafana datasource + dashboard
 ```sh
 # Development: hot reload for both apps. Needs a .env.local (see .env.local.example).
 cp .env.local.example .env.local
-docker compose --env-file .env.local -f docker-compose.dev.yml up --build
+docker compose --env-file .env.local -f docker-compose.local.yml up --build
 ```
 
 Default host ports below; change them in `.env.local`.
@@ -72,7 +72,7 @@ GitHub Actions, on GitHub-hosted runners:
 
 - **CI** (`.github/workflows/ci.yml`) runs on every pull request: lint, tests
   against PostgreSQL, migrations in sync with the models, frontend typecheck
-  and build, API client up to date, dev Compose and workflow files valid,
+  and build, API client up to date, local Compose and workflow files valid,
   production images build.
 - **CD** (`.github/workflows/cd.yml`) runs on every push to `main`: CI, then
   publishes the images to `ghcr.io/<owner>/<repo>/{backend,frontend}`, tagged

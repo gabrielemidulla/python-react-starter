@@ -1,6 +1,6 @@
 # Development stack: source is bind-mounted and both apps hot-reload.
 # Requires a `.env.local` file (see `.env.local.example`).
-#   docker compose --env-file .env.local -f docker-compose.dev.yml up --build
+#   docker compose --env-file .env.local -f docker-compose.local.yml up --build
 
 name: todo-dev
 
