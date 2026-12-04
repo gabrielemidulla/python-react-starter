@@ -16,5 +16,6 @@
 .DS_Store
 Thumbs.db
 
-# Server addresses: commit terraform.tfvars.example instead.
+# Terraform settings with secrets: commit the *.example files instead.
+*.auto.tfvars
 infra/platform/terraform.tfvars

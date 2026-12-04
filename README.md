@@ -51,30 +51,26 @@ Dokploy, so they have their own Terraform, `infra/platform/`, applied once
 per Dokploy rather than once per service:
 
 ```sh
-cp .env.dokploy.example .env.dokploy   # Dokploy URL, API key, SSH key
 cp infra/platform/terraform.tfvars.example infra/platform/terraform.tfvars
 make platform
 ```
 
-Dokploy logs in to the servers with the key in `SSH_KEY_FILE`; add its public
+Dokploy logs in to the servers with the key in `ssh_key_file`; add its public
 key to each server's `authorized_keys`. Registering a server also sets it up
 (Docker, Traefik).
 
-Then the service itself. Staging and production can share a server or have
-one each: set `SERVER_IP` in each env file to one of the platform's servers.
+Then the service itself. `infra/dokploy/terraform.tfvars` describes its
+environments: the image tag each runs, its server (one of the platform's) and
+its hostname. Point `image_registry` at your own. Secrets go in a gitignored
+file next to it:
 
 ```sh
-cp .env.staging.example .env.staging   # server, domain, database
-cp .env.prod.example .env.prod
+cp infra/dokploy/secrets.auto.tfvars.example infra/dokploy/secrets.auto.tfvars
 make deploy
 ```
 
-Images are pulled from `image_registry` in `infra/dokploy/terraform.tfvars`:
-point it at your own. To keep them private, set `REGISTRY_USERNAME` and
-`REGISTRY_PASSWORD` (on GHCR, a classic token with only `read:packages`).
-
 **Staging** runs `latest` and CD redeploys it after every push to `main`.
-GitHub's runners reach Dokploy over Tailscale, so `DOKPLOY_URL` must be its
+GitHub's runners reach Dokploy over Tailscale, so `dokploy_url` must be its
 tailnet address. Once:
 
 1. In Tailscale, add `tag:ci` to `tagOwners`, allow it to reach Dokploy's
@@ -97,10 +93,10 @@ tailnet address. Once:
    ```
 
 Each webhook can only redeploy its own app, and only in an environment with
-`AUTO_DEPLOY=true`, so production cannot be deployed from CI.
+`auto_deploy`, so production cannot be deployed from CI.
 
 **Releasing.** `infra/dokploy/terraform.tfvars` sets the image tag each
-environment runs. To release, set `production` to the tag staging runs,
+environment runs. To release, set production's to the tag staging runs,
 `sha-<full commit SHA>`, in a pull request; `make deploy` rolls it out.
 
 ## CI/CD

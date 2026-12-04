@@ -42,14 +42,13 @@ db:
 	docker compose --env-file .env.local -f docker-compose.local.yml up -d --wait postgres
 
 # Applies infra/platform: the SSH key and servers every service shares. Once
-# per Dokploy. Needs `.env.dokploy` and `infra/platform/terraform.tfvars`.
+# per Dokploy. Needs `infra/platform/terraform.tfvars`.
 platform:
 	terraform -chdir=infra/platform init -input=false
 	terraform -chdir=infra/platform apply
 
 # Applies infra/dokploy: staging and production on Dokploy. Needs
-# `.env.dokploy`, `.env.staging` and `.env.prod`, and the servers from
-# `make platform`.
+# `infra/dokploy/secrets.auto.tfvars` and the servers from `make platform`.
 deploy:
 	terraform -chdir=infra/dokploy init -input=false
 	terraform -chdir=infra/dokploy apply

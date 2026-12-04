@@ -3,14 +3,7 @@
 # servers up by address.
 
 locals {
-  # Dotenv files are read as maps: KEY=value lines, without quotes or
-  # `export`. Comments and blank lines are skipped.
-  dokploy = {
-    for kv in regexall("(?m)^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", file("${path.root}/${var.dokploy_env_file}")) :
-    kv[0] => trimspace(kv[1])
-  }
-
-  ssh_key_file = pathexpand(lookup(local.dokploy, "SSH_KEY_FILE", "~/.ssh/dokploy"))
+  ssh_key_file = pathexpand(var.ssh_key_file)
 }
 
 resource "dokploy_ssh_key" "main" {

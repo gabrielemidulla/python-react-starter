@@ -10,6 +10,6 @@ terraform {
 }
 
 provider "dokploy" {
-  host    = local.dokploy.DOKPLOY_URL
-  api_key = local.dokploy.DOKPLOY_API_KEY
+  host    = var.dokploy_url
+  api_key = var.dokploy_api_key
 }

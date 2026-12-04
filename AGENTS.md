@@ -25,7 +25,9 @@ To-do app: FastAPI backend (`apps/backend`) + React Router SPA
   `infra/dokploy/`. Change them there, not in Dokploy's dashboard or through
   the MCP server, or the next apply reverts it. Run `terraform fmt` in the
   directory you edited.
-- Dokploy is reached through the `dokploy` MCP server (`.mcp.json`). It and
-  Terraform read the URL and API key from `.env.dokploy`, which is gitignored:
-  never commit it or copy the key elsewhere. Confirm with the user before
-  changing anything in the `production` environment.
+- Secrets for Terraform live in gitignored tfvars files
+  (`infra/dokploy/secrets.auto.tfvars`, `infra/platform/terraform.tfvars`);
+  the `dokploy` MCP server (`.mcp.json`) reads the URL and API key from
+  `.env.dokploy`, also gitignored. Never commit them or copy the key anywhere
+  else. Confirm with the user before changing anything in the `production`
+  environment.
