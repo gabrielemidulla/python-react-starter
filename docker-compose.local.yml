@@ -46,13 +46,13 @@ services:
       backend: { condition: service_healthy }
 
   prometheus:
-    image: prom/prometheus:v3.8.0
+    image: prom/prometheus:v3.16.0
     ports: ["${PROMETHEUS_PORT:?}:9090"]
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
   grafana:
-    image: grafana/grafana:12.3.0
+    image: grafana/grafana:13.3.2
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
