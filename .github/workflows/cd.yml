@@ -1,5 +1,6 @@
-# On every push to main: run CI, then publish the production images to the
-# GitHub Container Registry as ghcr.io/<owner>/<repo>/<app>.
+# On every push to main: run CI, publish the images to the GitHub Container
+# Registry as ghcr.io/<owner>/<repo>/<app>, then redeploy staging, which runs
+# `latest`. Production is released through Terraform (infra/dokploy).
 name: CD
 
 on:
@@ -59,3 +60,28 @@ jobs:
           sbom: true
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+  # Dokploy is only reachable over Tailscale: join the tailnet, then call the
+  # staging apps' deploy webhooks. Skipped until TS_CLIENT_ID is set.
+  deploy-staging:
+    name: Deploy staging
+    needs: publish
+    if: vars.TS_CLIENT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: staging
+    permissions:
+      id-token: write # Logs in to Tailscale with GitHub's OIDC token.
+    steps:
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:ci
+      - name: Redeploy backend and frontend
+        env:
+          BACKEND_WEBHOOK: ${{ secrets.DEPLOY_WEBHOOK_BACKEND }}
+          FRONTEND_WEBHOOK: ${{ secrets.DEPLOY_WEBHOOK_FRONTEND }}
+        run: |
+          curl --fail-with-body -sS -X POST "$BACKEND_WEBHOOK"
+          curl --fail-with-body -sS -X POST "$FRONTEND_WEBHOOK"

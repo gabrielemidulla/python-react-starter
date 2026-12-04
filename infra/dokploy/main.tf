@@ -22,7 +22,8 @@ locals {
   registry_password = lookup(local.dokploy, "REGISTRY_PASSWORD", "") != "" ? local.dokploy.REGISTRY_PASSWORD : null
   registry_url      = local.registry_username != null ? split("/", var.image_registry)[0] : null
 
-  https = { for name, env in local.env : name => env.HTTPS == "true" }
+  https       = { for name, env in local.env : name => env.HTTPS == "true" }
+  auto_deploy = { for name, env in local.env : name => lookup(env, "AUTO_DEPLOY", "false") == "true" }
 
   # A server shared by several environments is registered once.
   servers = {
@@ -110,6 +111,7 @@ resource "dokploy_application" "backend" {
   registry_url   = local.registry_url
   username       = local.registry_username
   password       = local.registry_password
+  auto_deploy    = local.auto_deploy[each.key]
   env = join("\n", [
     "DATABASE_URL=${local.database_urls[each.key]}",
     "LOG_LEVEL=${lookup(each.value, "LOG_LEVEL", "INFO")}",
@@ -130,6 +132,7 @@ resource "dokploy_application" "frontend" {
   registry_url       = local.registry_url
   username           = local.registry_username
   password           = local.registry_password
+  auto_deploy        = local.auto_deploy[each.key]
   deploy_on_create   = true
   redeploy_on_update = true
 }
