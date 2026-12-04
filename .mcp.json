@@ -1,11 +1,12 @@
 {
   "mcpServers": {
     "dokploy": {
-      "command": "pnpm",
-      "args": ["--silent", "dlx", "@dokploy/mcp@0.30.7"],
+      "command": "sh",
+      "args": [
+        "-c",
+        "set -a && . ./.env.dokploy && exec pnpm --silent dlx @dokploy/mcp@0.30.7"
+      ],
       "env": {
-        "DOKPLOY_URL": "${DOKPLOY_URL:-http://localhost:3100}",
-        "DOKPLOY_API_KEY": "${DOKPLOY_API_KEY}",
         "DOKPLOY_ENABLED_TAGS": "project,environment,application,postgres,domain,server,sshKey,deployment,backup,destination,registry"
       }
     }

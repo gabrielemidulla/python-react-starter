@@ -51,15 +51,17 @@ itself. Staging and production can share a server or have one each: set
 up (Docker, Traefik) when it is created.
 
 ```sh
-cp .env.staging.example .env.staging   # then fill in both files
+cp .env.dokploy.example .env.dokploy   # Dokploy URL, API key, SSH key
+cp .env.staging.example .env.staging   # server, domain, database
 cp .env.prod.example .env.prod
-export DOKPLOY_URL=https://dokploy.example.com DOKPLOY_API_KEY=...
-terraform -chdir=infra/dokploy init
-terraform -chdir=infra/dokploy apply
+make deploy
 ```
 
-Dokploy logs in to the servers with `~/.ssh/dokploy` (set `ssh_key_file` to
-use another key); add its public key to each server's `authorized_keys`.
+Dokploy logs in to the servers with the key in `SSH_KEY_FILE`; add its public
+key to each server's `authorized_keys`. Images are pulled from
+`image_registry` in `infra/dokploy/terraform.tfvars`: point it at your own. To
+keep them private, set `REGISTRY_USERNAME` and `REGISTRY_PASSWORD` (on GHCR, a
+classic token with only `read:packages`).
 
 **Releasing.** `infra/dokploy/terraform.tfvars` sets the image tag each
 environment runs. Staging follows `latest`. To release, set `production` to the

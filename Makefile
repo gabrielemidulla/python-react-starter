@@ -5,7 +5,7 @@
 BACKEND := apps/backend
 FRONTEND := apps/frontend
 
-.PHONY: ci lint test frontend api api-client compose workflows images db
+.PHONY: ci lint test frontend api api-client compose workflows images db deploy
 
 ci: lint test frontend api-client compose workflows
 
@@ -40,3 +40,9 @@ images:
 
 db:
 	docker compose --env-file .env.local -f docker-compose.local.yml up -d --wait postgres
+
+# Applies infra/dokploy: staging and production on Dokploy. Needs
+# `.env.dokploy`, `.env.staging` and `.env.prod`.
+deploy:
+	terraform -chdir=infra/dokploy init -input=false
+	terraform -chdir=infra/dokploy apply
