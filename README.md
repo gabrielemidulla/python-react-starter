@@ -69,7 +69,14 @@ tailnet address. Once:
 
 1. In Tailscale, add `tag:ci` to `tagOwners`, allow it to reach Dokploy's
    port, and create a trust credential for GitHub OIDC (Settings > Trust
-   credentials) with the `auth_keys` scope and `tag:ci`, for this repository.
+   credentials) with the `auth_keys` scope and `tag:ci`. Its subject is this
+   repository's prefix plus the `staging` environment, and cannot be edited
+   later:
+
+   ```sh
+   echo "$(gh api repos/{owner}/{repo}/actions/oidc/customization/sub --jq .sub_claim_prefix):environment:staging"
+   ```
+
 2. In GitHub, set the repository variables `TS_CLIENT_ID` and `TS_AUDIENCE`
    from that credential, and the `staging` environment's webhook secrets:
 
