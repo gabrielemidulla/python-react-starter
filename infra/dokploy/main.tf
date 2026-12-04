@@ -8,6 +8,8 @@ locals {
     }
   }
 
+  https = { for name, env in local.env : name => env.HTTPS == "true" }
+
   # A server shared by several environments is registered once.
   servers = {
     for ip in distinct([for env in local.env : env.SERVER_IP]) :
@@ -16,11 +18,21 @@ locals {
 
   environment_ids = merge(
     { production = data.dokploy_environment.production.id },
-    { for name, env in dokploy_environment.this : name => env.id },
+    { for name, env in dokploy_environment.main : name => env.id },
   )
+
+  database_urls = {
+    for name, env in local.env : name => format(
+      "postgresql+psycopg://%s:%s@%s:5432/%s",
+      urlencode(env.POSTGRES_USER),
+      urlencode(env.POSTGRES_PASSWORD),
+      dokploy_postgres.main[name].internal_host,
+      env.POSTGRES_DB,
+    )
+  }
 }
 
-resource "dokploy_ssh_key" "this" {
+resource "dokploy_ssh_key" "main" {
   name        = "terraform"
   description = "Used by Dokploy to log in to the servers. Managed by Terraform."
   private_key = file(pathexpand(var.ssh_key_file))
@@ -29,41 +41,41 @@ resource "dokploy_ssh_key" "this" {
 
 # Creating a server also sets it up: Dokploy installs Docker and Traefik on
 # it over SSH.
-resource "dokploy_server" "this" {
+resource "dokploy_server" "main" {
   for_each = local.servers
 
   name        = each.key
   ip_address  = each.key
   port        = tonumber(lookup(each.value, "SERVER_PORT", "22"))
   username    = lookup(each.value, "SERVER_USER", "root")
-  ssh_key_id  = dokploy_ssh_key.this.id
+  ssh_key_id  = dokploy_ssh_key.main.id
   server_type = "deploy"
 }
 
-resource "dokploy_project" "this" {
+resource "dokploy_project" "main" {
   name = var.project_name
 }
 
 # Dokploy creates `production` with every project; the others are ours.
 data "dokploy_environment" "production" {
-  project_id = dokploy_project.this.id
+  project_id = dokploy_project.main.id
   name       = "production"
 }
 
-resource "dokploy_environment" "this" {
+resource "dokploy_environment" "main" {
   for_each = { for name in keys(var.env_files) : name => name if name != "production" }
 
-  project_id = dokploy_project.this.id
+  project_id = dokploy_project.main.id
   name       = each.key
 }
 
-resource "dokploy_postgres" "this" {
+resource "dokploy_postgres" "main" {
   for_each = local.env
 
   name              = "postgres"
   app_name          = "postgres"
   environment_id    = local.environment_ids[each.key]
-  server_id         = dokploy_server.this[each.value.SERVER_IP].id
+  server_id         = dokploy_server.main[each.value.SERVER_IP].id
   docker_image      = "postgres:18-alpine"
   database_name     = each.value.POSTGRES_DB
   database_user     = each.value.POSTGRES_USER
@@ -71,22 +83,20 @@ resource "dokploy_postgres" "this" {
   deploy_on_create  = true
 }
 
+# Applying a new image tag or env rolls the application out.
 resource "dokploy_application" "backend" {
   for_each = local.env
 
   name           = "backend"
   app_name       = "backend"
   environment_id = local.environment_ids[each.key]
-  server_id      = dokploy_server.this[each.value.SERVER_IP].id
+  server_id      = dokploy_server.main[each.value.SERVER_IP].id
   source_type    = "docker"
   docker_image   = "${var.image_registry}/backend:${var.image_tags[each.key]}"
   env = join("\n", [
-    format("DATABASE_URL=postgresql+psycopg://%s:%s@%s:5432/%s",
-      urlencode(each.value.POSTGRES_USER), urlencode(each.value.POSTGRES_PASSWORD),
-    dokploy_postgres.this[each.key].internal_host, each.value.POSTGRES_DB),
+    "DATABASE_URL=${local.database_urls[each.key]}",
     "LOG_LEVEL=${lookup(each.value, "LOG_LEVEL", "INFO")}",
   ])
-  # Applying a new image tag or env rolls it out.
   deploy_on_create   = true
   redeploy_on_update = true
 }
@@ -97,7 +107,7 @@ resource "dokploy_application" "frontend" {
   name               = "frontend"
   app_name           = "frontend"
   environment_id     = local.environment_ids[each.key]
-  server_id          = dokploy_server.this[each.value.SERVER_IP].id
+  server_id          = dokploy_server.main[each.value.SERVER_IP].id
   source_type        = "docker"
   docker_image       = "${var.image_registry}/frontend:${var.image_tags[each.key]}"
   deploy_on_create   = true
@@ -113,8 +123,8 @@ resource "dokploy_domain" "backend" {
   host             = each.value.DOMAIN
   path             = "/api"
   port             = 8000
-  https            = each.value.HTTPS == "true"
-  certificate_type = each.value.HTTPS == "true" ? "letsencrypt" : "none"
+  https            = local.https[each.key]
+  certificate_type = local.https[each.key] ? "letsencrypt" : "none"
 }
 
 resource "dokploy_domain" "frontend" {
@@ -124,6 +134,6 @@ resource "dokploy_domain" "frontend" {
   host             = each.value.DOMAIN
   path             = "/"
   port             = 80
-  https            = each.value.HTTPS == "true"
-  certificate_type = each.value.HTTPS == "true" ? "letsencrypt" : "none"
+  https            = local.https[each.key]
+  certificate_type = local.https[each.key] ? "letsencrypt" : "none"
 }

@@ -4,7 +4,7 @@ terraform {
   required_providers {
     dokploy = {
       source  = "gabrielemidulla/dokploy"
-      version = "~> 0.9"
+      version = "~> 0.9.0"
     }
   }
 }

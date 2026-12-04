@@ -61,7 +61,7 @@ terraform -chdir=infra/dokploy apply
 Dokploy logs in to the servers with `~/.ssh/dokploy` (set `ssh_key_file` to
 use another key); add its public key to each server's `authorized_keys`.
 
-**Releasing.** `infra/dokploy/deploy.auto.tfvars` sets the image tag each
+**Releasing.** `infra/dokploy/terraform.tfvars` sets the image tag each
 environment runs. Staging follows `latest`. To release, set `production` to the
 commit SHA running on staging, in a pull request; applying it rolls the new
 images out.
